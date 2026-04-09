@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo eConsignado - Folha Web</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            purple: '#4A148C',
+                            purple_light: '#7C43BD',
+                            cyan: '#00BCD4',
+                            cyan_hover: '#00ACC1',
+                            bg: '#F8FAFC',
+                            card: '#FFFFFF'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+        .tab-active { border-bottom: 2px solid #00BCD4; color: #4A148C; font-weight: 600; }
+        .tab-inactive { color: #6B7280; }
+        .nav-active { background-color: #7C43BD; border-left: 4px solid #00BCD4; }
+    </style>
+</head>
+<body class="bg-brand-bg font-sans h-screen flex overflow-hidden text-gray-800">
+
+    <aside class="w-64 bg-brand-purple text-white flex flex-col shadow-xl z-10 hidden md:flex">
+        <div class="h-16 flex items-center px-6 border-b border-purple-800">
+            <i class="fa-solid fa-leaf text-brand-cyan text-2xl mr-3"></i>
+            <span class="text-xl font-bold tracking-wide">Folha<span class="text-brand-cyan">Web</span></span>
+        </div>
+        <nav class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1" id="main-nav">
+                <li><a href="#" class="flex items-center px-6 py-3 hover:bg-brand-purple_light transition"><i class="fa-solid fa-chart-pie w-6"></i> Dashboard</a></li>
+                <li><a href="#" class="flex items-center px-6 py-3 hover:bg-brand-purple_light transition"><i class="fa-solid fa-users w-6"></i> Colaboradores</a></li>
+                <li id="nav-calculos">
+                    <a href="#" onclick="switchMainView('calculos')" class="flex items-center px-6 py-3 hover:bg-brand-purple_light transition"><i class="fa-solid fa-calculator w-6"></i> Cálculos & Folha</a>
+                </li>
+                <li id="nav-consignado" class="nav-active">
+                    <a href="#" onclick="switchMainView('consignado')" class="flex items-center px-6 py-3"><i class="fa-solid fa-hand-holding-dollar w-6"></i> Crédito Trabalhador</a>
+                </li>
+                <li><a href="#" class="flex items-center px-6 py-3 hover:bg-brand-purple_light transition"><i class="fa-solid fa-file-invoice w-6"></i> eSocial / FGTS</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen relative">
+        <header class="h-16 bg-white shadow-sm flex items-center justify-between px-8 z-0">
+            <div id="header-title" class="text-xl font-semibold text-brand-purple">
+                Gestão do Consignado (Crédito do Trabalhador)
+            </div>
+            <div class="flex items-center space-x-4">
+                <button class="text-gray-400 hover:text-brand-cyan"><i class="fa-solid fa-bell text-xl"></i></button>
+                <div class="flex items-center space-x-2 border-l pl-4">
+                    <div class="w-8 h-8 rounded-full bg-brand-cyan text-white flex items-center justify-center font-bold">NA</div>
+                    <span class="text-sm font-medium text-gray-700">Naiana Almeida</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-8 relative">
+            
+            <div id="view-consignado" class="block">
+                <div class="flex justify-between items-end mb-6">
+                    <div class="flex space-x-6 border-b border-gray-200 w-1/2">
+                        <button onclick="switchTab('contratos')" id="tab-contratos" class="pb-2 px-1 tab-active flex items-center">
+                            <i class="fa-solid fa-list-check mr-2"></i> Contratos Ativos
+                        </button>
+                        <button onclick="switchTab('importacao')" id="tab-importacao" class="pb-2 px-1 tab-inactive hover:text-brand-purple flex items-center transition">
+                            <i class="fa-solid fa-clock-rotate-left mr-2"></i> Histórico de Importação
+                        </button>
+                    </div>
+                    <div class="flex space-x-3">
+                        <button onclick="openRelatoriosModal()" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded shadow-sm hover:bg-gray-50 transition flex items-center text-sm font-medium">
+                            <i class="fa-solid fa-print mr-2"></i> Relatórios
+                        </button>
+                        <button onclick="openImportModal()" class="bg-brand-cyan hover:bg-brand-cyan_hover text-white px-5 py-2 rounded shadow-md transition flex items-center text-sm font-medium">
+                            <i class="fa-solid fa-cloud-arrow-up mr-2"></i> Importação
+                        </button>
+                    </div>
+                </div>
+
+                <div id="content-contratos" class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                        <div class="relative w-1/3">
+                            <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                            <input type="text" placeholder="Buscar por colaborador..." class="w-full pl-10 pr-4 py-2 border rounded-md text-sm focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan outline-none">
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Colaborador</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Inst. Financeira</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nº Contrato</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Valor Parcela</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Início - Fim</th>
+                                <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 text-sm font-medium text-brand-purple">00104 - Carlos Silva</td>
+                                <td class="px-6 py-4 text-sm text-gray-700"><span class="bg-gray-100 px-2 py-1 rounded text-xs font-semibold">341</span> Itaú</td>
+                                <td class="px-6 py-4 text-sm text-gray-700">123456789012</td>
+                                <td class="px-6 py-4 text-sm font-semibold text-gray-900">R$ 450,00</td>
+                                <td class="px-6 py-4 text-sm text-gray-500">05/2026 - 04/2028</td>
+                                <td class="px-6 py-4 text-center text-sm font-medium">
+                                    <button class="text-brand-cyan hover:text-brand-purple mr-3" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                                    <button class="text-brand-cyan hover:text-brand-purple mr-3" title="Consultar"><i class="fa-solid fa-eye"></i></button>
+                                    <button class="text-red-400 hover:text-red-600" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="content-importacao" class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden hidden">
+                    <div class="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                        <span class="text-sm font-medium text-gray-600">Logs e status de integração</span>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Data/Hora</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Competência</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tipo</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Arquivo / Detalhes</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200" id="log-table-body">
+                            <tr>
+                                <td class="px-6 py-4 text-sm text-gray-500">09/04/2026 10:20</td>
+                                <td class="px-6 py-4 text-sm font-medium text-gray-900">05/2026</td>
+                                <td class="px-6 py-4 text-sm text-gray-500"><i class="fa-solid fa-globe text-brand-cyan mr-1"></i> API Dataprev</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 border border-green-200">Importação Finalizada</span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-500">
+                                    <button class="text-brand-cyan hover:underline"><i class="fa-solid fa-file-arrow-down mr-1"></i> Baixar JSON</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 text-sm text-gray-500">10/04/2026 09:15</td>
+                                <td class="px-6 py-4 text-sm font-medium text-gray-900">04/2026</td>
+                                <td class="px-6 py-4 text-sm text-gray-500"><i class="fa-solid fa-file-code text-gray-400 mr-1"></i> Upload Manual</td>
+                                <td class="px-6 py-4">
+                                    <span class="px-2 text-xs font-semibold rounded-full bg-red-100 text-red-800 border border-red-200 cursor-help" title="Erro: CPF não encontrado na base ativa.">Erro</span>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-400 text-center">
+                                    <i class="fa-solid fa-minus"></i>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="content-relatorio" class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden hidden flex flex-col h-full">
+                    <div class="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                        <div class="flex items-center space-x-4">
+                            <button onclick="switchTab('contratos')" class="text-gray-500 hover:text-brand-purple bg-white border border-gray-300 px-3 py-1.5 rounded text-sm font-medium transition shadow-sm">
+                                <i class="fa-solid fa-arrow-left mr-2"></i> Voltar
+                            </button>
+                            <h2 class="text-brand-purple font-bold text-lg border-l border-gray-300 pl-4">Relatório de Empréstimos Consignados</h2>
+                        </div>
+                        <div class="space-x-2">
+                            <button class="bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-50 text-sm font-medium"><i class="fa-solid fa-file-pdf text-red-500 mr-1"></i> Salvar PDF</button>
+                            <button class="bg-white border border-gray-300 text-gray-700 px-3 py-1.5 rounded shadow-sm hover:bg-gray-50 text-sm font-medium"><i class="fa-solid fa-file-csv text-green-500 mr-1"></i> Salvar CSV</button>
+                        </div>
+                    </div>
+                    <div class="p-4 bg-white border-b border-gray-100 text-sm text-gray-600 flex space-x-6">
+                        <span><strong>Período:</strong> 05/2026 a 12/2026</span>
+                        <span><strong>Filtro:</strong> Todos os Trabalhadores</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-brand-purple text-white">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase">Código/Nome Colaborador</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase">Cód. Inst. Financeira</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase">Nº Contrato</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase">Valor Parcela</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium uppercase">Mês/Ano Início e Fim</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-3 text-sm font-medium text-gray-900">00104 - Carlos Silva</td>
+                                    <td class="px-6 py-3 text-sm text-gray-600">341</td>
+                                    <td class="px-6 py-3 text-sm text-gray-600">123456789012</td>
+                                    <td class="px-6 py-3 text-sm text-gray-900">R$ 450,00</td>
+                                    <td class="px-6 py-3 text-sm text-gray-600">05/2026 - 04/2028</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-6 py-3 text-sm font-medium text-gray-900">00189 - Mariana Costa</td>
+                                    <td class="px-6 py-3 text-sm text-gray-600">104</td>
+                                    <td class="px-6 py-3 text-sm text-gray-600">9876543210</td>
+                                    <td class="px-6 py-3 text-sm text-gray-900">R$ 1.000,00</td>
+                                    <td class="px-6 py-3 text-sm text-gray-600">05/2026 - 12/2029</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-calculos" class="hidden">
+                <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-6 mb-6 flex space-x-4 items-end">
+                    <div class="w-1/4">
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Competência</label>
+                        <input type="month" id="calc-comp" value="2026-05" class="w-full px-3 py-2 border rounded focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan outline-none text-sm" onchange="document.getElementById('calculo-resultado').classList.add('hidden')">
+                    </div>
+                    <div class="w-1/4">
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Tipo de Folha</label>
+                        <select id="calc-tipo" class="w-full px-3 py-2 border rounded focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan outline-none text-sm" onchange="document.getElementById('calculo-resultado').classList.add('hidden')">
+                            <option value="mensal">Folha Mensal</option>
+                            <option value="adiantamento">Adiantamento</option>
+                            <option value="ferias">Férias</option>
+                        </select>
+                    </div>
+                    <div class="w-1/3">
+                        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Colaborador</label>
+                        <input type="text" value="00189 - Mariana Costa" class="w-full px-3 py-2 border rounded focus:border-brand-cyan outline-none text-sm bg-gray-50" readonly>
+                    </div>
+                    <div>
+                        <button onclick="consultarCalculo()" class="bg-brand-purple hover:bg-brand-purple_light text-white px-6 py-2 rounded shadow transition flex items-center text-sm font-medium">
+                            <i class="fa-solid fa-bolt mr-2"></i> Consultar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="calculo-resultado" class="bg-white rounded-lg shadow-sm border border-gray-100 hidden">
+                    <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 rounded bg-brand-purple text-white flex items-center justify-center text-xl font-bold">MC</div>
+                            <div>
+                                <h3 class="text-lg font-bold text-gray-800">Mariana Costa</h3>
+                                <p class="text-xs text-gray-500">Matrícula: 00189 | Função: Analista</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-gray-500 uppercase tracking-wide block">Líquido a Receber</span>
+                            <span id="liquido-valor" class="text-x1 font-bold text-green-600">R$ 0,00</span>
+                        </div>
+                    </div>
+                    
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-white border-b-2 border-gray-200">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Cód.</th>
+                                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Descrição da Rubrica</th>
+                                <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">Proventos</th>
+                                <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">Descontos</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-calculo-body" class="divide-y divide-gray-100 text-sm">
+                            </tbody>
+                        <tfoot class="bg-gray-50 font-bold border-t-2 border-gray-300">
+                            <tr>
+                                <td colspan="2" class="px-6 py-4 text-right text-gray-600 uppercase text-xs">Totais</td>
+                                <td id="total-proventos" class="px-6 py-4 text-right text-gray-900">0,00</td>
+                                <td id="total-descontos" class="px-6 py-4 text-right text-gray-900">0,00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="modal-import" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-[500px] overflow-hidden">
+            <div class="px-6 py-4 bg-brand-purple text-white flex justify-between items-center">
+                <h3 class="text-lg font-semibold">Importar Crédito do Trabalhador</h3>
+                <button onclick="closeModals()" class="hover:text-gray-300"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 grid grid-cols-2 gap-4">
+                <button onclick="openApiCertModal()" class="border-2 border-gray-200 hover:border-brand-cyan hover:bg-cyan-50 rounded-lg p-6 flex flex-col items-center transition group">
+                    <div class="w-12 h-12 rounded-full bg-cyan-100 text-brand-cyan flex items-center justify-center mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-cloud-arrow-down text-xl"></i></div>
+                    <span class="font-bold text-sm text-brand-purple">Importar via API</span>
+                    <span class="text-xs text-gray-500 mt-2">Conexão direta usando Certificado</span>
+                </button>
+                <button onclick="openManualModal()" class="border-2 border-gray-200 hover:border-brand-purple hover:bg-purple-50 rounded-lg p-6 flex flex-col items-center transition group">
+                    <div class="w-12 h-12 rounded-full bg-purple-100 text-brand-purple flex items-center justify-center mb-3 group-hover:scale-110 transition"><i class="fa-solid fa-file-import text-xl"></i></div>
+                    <span class="font-bold text-sm text-brand-purple">Arquivo Manual</span>
+                    <span class="text-xs text-gray-500 mt-2">Upload de arquivo .JSON do portal</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-api-cert" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-[450px] overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-brand-purple"><i class="fa-solid fa-shield-halved text-brand-cyan mr-2"></i> Autenticação da API</h3>
+                <button onclick="closeModals()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-sm text-gray-600">Selecione o certificado digital para autorizar a comunicação com a Dataprev.</p>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1">Certificado Digital (A1)</label>
+                    <select class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan text-sm text-gray-700">
+                        <option value="">Deixar em branco (Usar padrão do sistema)</option>
+                        <option value="outro">Selecionar outro certificado específico...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex justify-end space-x-3">
+                <button onclick="closeModals()" class="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-200 rounded transition">Cancelar</button>
+                <button onclick="nextApiCollectModal()" class="bg-brand-cyan hover:bg-brand-cyan_hover text-white px-6 py-2 rounded shadow-md transition flex items-center text-sm font-bold">
+                    Avançar <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-api-collect" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-[800px] overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-brand-purple text-white">
+                <h3 class="text-lg font-bold"><i class="fa-solid fa-globe text-brand-cyan mr-2"></i> Coleta de Contratos - Emprega Brasil</h3>
+                <button onclick="closeModals()" class="text-gray-300 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            
+            <div class="p-6 bg-gray-50 border-b border-gray-200 flex space-x-4 items-end">
+                <div class="w-1/3">
+                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1">Competência *</label>
+                    <input type="month" value="2026-05" class="w-full px-3 py-2 border border-gray-300 rounded focus:border-brand-cyan outline-none text-sm">
+                </div>
+                <div class="w-1/3">
+                    <label class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1">Período (Filtro Grid)</label>
+                    <input type="month" class="w-full px-3 py-2 border border-gray-300 rounded focus:border-brand-cyan outline-none text-sm">
+                </div>
+                <div>
+                    <button onclick="simulateApiCall()" id="btn-coletar" class="bg-brand-cyan hover:bg-brand-cyan_hover text-white px-6 py-2 rounded shadow-md transition flex items-center text-sm font-bold">
+                        <i class="fa-solid fa-bolt mr-2"></i> Coletar
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-0">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-white sticky top-0 shadow-sm">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Data/Hora da Importação</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Competência</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Arquivo</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-100" id="api-grid-body">
+                        <tr>
+                            <td class="px-6 py-4 text-sm text-gray-600">10/04/2026 08:30:15</td>
+                            <td class="px-6 py-4 text-sm font-medium">04/2026</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 border border-green-200">Importação Finalizada</span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <button class="text-brand-cyan hover:text-brand-purple transition"><i class="fa-solid fa-file-arrow-down text-lg"></i></button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="px-6 py-4 text-sm text-gray-600">10/03/2026 14:12:00</td>
+                            <td class="px-6 py-4 text-sm font-medium">03/2026</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800 border border-red-200 cursor-help" title="Erro: Timeout de conexão com a Dataprev.">Erro</span>
+                            </td>
+                            <td class="px-6 py-4 text-center text-gray-300">
+                                <i class="fa-solid fa-minus"></i>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-4 bg-gray-50 border-t border-gray-200 flex justify-between items-center">
+                <button class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded shadow-sm hover:bg-gray-50 transition flex items-center text-sm font-medium">
+                    <i class="fa-solid fa-print mr-2"></i> Imprimir / Exportar (.CSV | .PDF)
+                </button>
+                <button onclick="closeModals()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition text-sm font-bold">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-manual" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-[450px] overflow-hidden">
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <h3 class="font-bold text-brand-purple">Importar Arquivo (.JSON)</h3>
+                <button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center bg-gray-50 hover:bg-gray-100 transition cursor-pointer">
+                    <i class="fa-solid fa-file-arrow-up text-3xl text-gray-400 mb-2"></i>
+                    <p class="text-sm text-gray-600 font-medium">Clique para selecionar o arquivo .JSON</p>
+                    <input type="file" class="hidden" id="file-upload">
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 flex justify-end">
+                <button onclick="closeModals()" class="px-4 py-2 text-sm mr-2 text-gray-600">Cancelar</button>
+                <button onclick="closeModals(); alert('Importado com sucesso!')" class="bg-brand-purple text-white px-5 py-2 rounded shadow text-sm font-bold">Importar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-relatorios" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-[450px] overflow-hidden">
+            <div class="px-6 py-4 border-b flex justify-between items-center">
+                <h3 class="font-bold text-brand-purple">Filtros de Relatório</h3>
+                <button onclick="closeModals()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Período</label>
+                    <div class="flex items-center space-x-2">
+                        <input type="month" class="w-full border rounded px-3 py-2 text-sm focus:border-brand-cyan outline-none">
+                        <span>até</span>
+                        <input type="month" class="w-full border rounded px-3 py-2 text-sm focus:border-brand-cyan outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Trabalhador</label>
+                    <select class="w-full border rounded px-3 py-2 text-sm focus:border-brand-cyan outline-none">
+                        <option>Todos os ativos</option>
+                        <option>00104 - Carlos Silva</option>
+                        <option>00189 - Mariana Costa</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-gray-50 flex justify-end">
+                <button onclick="closeModals()" class="px-4 py-2 text-sm mr-2 text-gray-600">Cancelar</button>
+                <button onclick="showReport()" class="bg-brand-cyan text-white px-5 py-2 rounded shadow text-sm font-bold">Visualizar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-memoria" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl w-[600px] overflow-hidden">
+            <div class="px-6 py-4 bg-brand-purple text-white flex justify-between items-center">
+                <h3 class="font-bold"><i class="fa-solid fa-calculator mr-2"></i> Memória de Cálculo</h3>
+                <button onclick="closeModals()" class="text-gray-300 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 bg-gray-50" id="memoria-content">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        let certConfigured = false;
+
+        function switchMainView(view) {
+            document.getElementById('nav-consignado').classList.remove('nav-active');
+            document.getElementById('nav-calculos').classList.remove('nav-active');
+            
+            document.getElementById('view-consignado').classList.add('hidden');
+            document.getElementById('view-calculos').classList.add('hidden');
+
+            document.getElementById(`nav-${view}`).classList.add('nav-active');
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+
+            document.getElementById('header-title').innerText = view === 'consignado' 
+                ? 'Gestão do Consignado (Crédito do Trabalhador)' 
+                : 'Consulta de Acumulados / Cálculos';
+        }
+
+        function switchTab(tab) {
+            document.getElementById('tab-contratos').className = 'pb-2 px-1 tab-inactive hover:text-brand-purple flex items-center transition';
+            document.getElementById('tab-importacao').className = 'pb-2 px-1 tab-inactive hover:text-brand-purple flex items-center transition';
+            
+            if (tab === 'contratos' || tab === 'importacao') {
+                document.getElementById('tab-' + tab).className = 'pb-2 px-1 tab-active flex items-center';
+            }
+            
+            document.getElementById('content-contratos').classList.add('hidden');
+            document.getElementById('content-importacao').classList.add('hidden');
+            document.getElementById('content-relatorio').classList.add('hidden');
+            
+            document.getElementById('content-' + tab).classList.remove('hidden');
+        }
+
+        function openImportModal() { document.getElementById('modal-import').classList.remove('hidden'); }
+        function openManualModal() { closeModals(); document.getElementById('modal-manual').classList.remove('hidden'); }
+        
+        function openApiCertModal() { 
+            closeModals();
+            if(!certConfigured) {
+                document.getElementById('modal-api-cert').classList.remove('hidden'); 
+            } else {
+                document.getElementById('modal-api-collect').classList.remove('hidden');
+            }
+        }
+
+        function nextApiCollectModal() {
+            certConfigured = true;
+            closeModals();
+            document.getElementById('modal-api-collect').classList.remove('hidden');
+        }
+
+        function openRelatoriosModal() { document.getElementById('modal-relatorios').classList.remove('hidden'); }
+        
+        function closeModals() {
+            document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden'));
+        }
+
+        function showReport() {
+            closeModals();
+            switchTab('relatorio');
+        }
+
+        // Lógica de Renderização Inteligente das Folhas
+        function consultarCalculo() {
+            const tipo = document.getElementById('calc-tipo').value;
+            const container = document.getElementById('calculo-resultado');
+            const tbody = document.getElementById('tabela-calculo-body');
+            const totalProventos = document.getElementById('total-proventos');
+            const totalDescontos = document.getElementById('total-descontos');
+            const liquidoValor = document.getElementById('liquido-valor');
+
+            if (tipo === 'mensal') {
+                liquidoValor.innerText = 'R$ 2.450,00';
+                totalProventos.innerText = '5.400,00';
+                totalDescontos.innerText = '2.950,00';
+                tbody.innerHTML = `
+                    <tr>
+                        <td class="px-6 py-3 text-gray-500">1000</td>
+                        <td class="px-6 py-3 font-medium">Salário Base</td>
+                        <td class="px-6 py-3 text-right text-gray-900">5.000,00</td>
+                        <td class="px-6 py-3 text-right text-gray-400"></td>
+                    </tr>
+                    <tr class="bg-blue-50">
+                        <td class="px-6 py-3 font-medium">9299</td>
+                        <td class="px-6 py-3 font-medium">Estorno Provisão Cred. Trabalhador</td>
+                        <td class="px-6 py-3 text-right font-bold text-brand-cyan cursor-pointer hover:underline" onclick="showMemoria('estorno')">
+                            400,00 <i class="fa-solid fa-circle-info text-xs ml-1"></i>
+                        </td>
+                        <td class="px-6 py-3 text-right text-gray-400"></td>
+                    </tr>
+                    <tr>
+                        <td class="px-6 py-3 text-gray-500">9201</td>
+                        <td class="px-6 py-3 font-medium">INSS</td>
+                        <td class="px-6 py-3 text-right text-gray-400"></td>
+                        <td class="px-6 py-3 text-right text-gray-900">550,00</td>
+                    </tr>
+                    <tr>
+                        <td class="px-6 py-3 text-gray-500">001</td>
+                        <td class="px-6 py-3 font-medium">Adiantamento Compensação</td>
+                        <td class="px-6 py-3 text-right text-gray-400"></td>
+                        <td class="px-6 py-3 text-right text-gray-900">2.000,00</td>
+                    </tr>
+                    <tr class="bg-red-50">
+                        <td class="px-6 py-3 text-gray-500">9253</td>
+                        <td class="px-6 py-3 font-medium">Desconto Empréstimo Consignado</td>
+                        <td class="px-6 py-3 text-right text-gray-400"></td>
+                        <td class="px-6 py-3 text-right font-bold text-cyan-600 cursor-pointer hover:underline" onclick="showMemoria('desconto')">
+                            1.000,00 <i class="fa-solid fa-circle-info text-xs ml-1"></i>
+                        </td>
+                    </tr>
+                `;
+            } else if (tipo === 'adiantamento') {
+                liquidoValor.innerText = 'R$ 1.600,00';
+                totalProventos.innerText = '2.000,00';
+                totalDescontos.innerText = '400,00';
+                tbody.innerHTML = `
+                    <tr>
+                        <td class="px-6 py-3 text-gray-500">001</td>
+                        <td class="px-6 py-3 font-medium">Adiantamento Salarial</td>
+                        <td class="px-6 py-3 text-right text-gray-900">2.000,00</td>
+                        <td class="px-6 py-3 text-right text-gray-400"></td>
+                    </tr>
+                    <tr class="bg-red-50">
+                        <td class="px-6 py-3 font-medium">9299</td>
+                        <td class="px-6 py-3 font-medium">Provisão Cred. Trabalhador (Desconto)</td>
+                        <td class="px-6 py-3 text-right text-gray-400"></td>
+                        <td class="px-6 py-3 text-right font-bold text-cyan-600 cursor-pointer hover:underline" onclick="showMemoria('provisao_adiantamento')">
+                            400,00 <i class="fa-solid fa-circle-info text-xs ml-1"></i>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                // Cenário para as Férias
+                liquidoValor.innerText = 'R$ 0,00';
+                totalProventos.innerText = '0,00';
+                totalDescontos.innerText = '0,00';
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="px-6 py-8 text-center text-gray-500 font-medium">Cálculo de férias não simulado neste protótipo.</td>
+                    </tr>
+                `;
+            }
+            
+            container.classList.remove('hidden');
+        }
+
+        function simulateApiCall() {
+            const btn = document.getElementById('btn-coletar');
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Coletando...';
+            btn.classList.replace('bg-brand-cyan', 'bg-gray-400');
+            btn.disabled = true;
+
+            const tbody = document.getElementById('api-grid-body');
+            const rowId = 'row-' + Date.now();
+            const now = new Date();
+            const timeStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR');
+
+            const novaLinha = `
+                <tr id="${rowId}">
+                    <td class="px-6 py-4 text-sm text-gray-600">${timeStr}</td>
+                    <td class="px-6 py-4 text-sm font-medium">05/2026</td>
+                    <td class="px-6 py-4" id="status-${rowId}">
+                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800 border border-gray-200">Pendente</span>
+                    </td>
+                    <td class="px-6 py-4 text-center text-gray-300">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                    </td>
+                </tr>
+            `;
+            tbody.insertAdjacentHTML('afterbegin', novaLinha);
+
+            setTimeout(() => {
+                document.getElementById(`status-${rowId}`).innerHTML = `
+                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800 border border-blue-200">Em andamento</span>
+                `;
+            }, 1000);
+
+            setTimeout(() => {
+                document.getElementById(`status-${rowId}`).innerHTML = `
+                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 border border-green-200">Importação Finalizada</span>
+                `;
+                document.querySelector(`#${rowId} td:last-child`).innerHTML = `
+                    <button class="text-brand-cyan hover:text-brand-purple transition" title="Baixar Arquivo"><i class="fa-solid fa-file-arrow-down text-lg"></i></button>
+                `;
+                
+                btn.innerHTML = '<i class="fa-solid fa-bolt mr-2"></i> Coletar';
+                btn.classList.replace('bg-gray-400', 'bg-brand-cyan');
+                btn.disabled = false;
+            }, 3000);
+        }
+
+        // Mapeamento dinâmico das Memórias de Cálculo
+        function showMemoria(type) {
+            const content = document.getElementById('memoria-content');
+            if(type === 'provisao_adiantamento') {
+                content.innerHTML = `
+                    <h4 class="text-brand-purple font-bold border-b pb-2 mb-4">Regra: Provisão de Adiantamento</h4>
+                    <p class="text-sm text-gray-700 mb-2"><strong>Fórmula:</strong> Valor da Parcela * Percentual do Adiantamento</p>
+                    <div class="bg-white p-4 rounded border font-mono text-sm text-gray-800 space-y-2">
+                        <div>Adiantamento de Folha concedido: 40%</div>
+                        <div>Valor da Parcela: R$ 1.000,00</div>
+                        <div class="border-t pt-2 mt-2 text-brand-cyan font-bold">1.000,00 * 40% = R$ 400,00</div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-4"><i class="fa-solid fa-circle-info"></i> Este valor é provisionado (retido) no adiantamento para garantir que haverá saldo suficiente na folha mensal para o desconto da parcela.</p>
+                `;
+            } else if(type === 'estorno') {
+                content.innerHTML = `
+                    <h4 class="text-brand-purple font-bold border-b pb-2 mb-4">Regra: Estorno de Provisão na Folha</h4>
+                    <p class="text-sm text-gray-700 mb-2"><strong>Ação:</strong> Devolução integral do valor retido no Adiantamento/Férias.</p>
+                    <div class="bg-white p-4 rounded border font-mono text-sm text-gray-800 space-y-2">
+                        <div>Valor provisionado no Adiantamento: R$ 400,00</div>
+                        <div class="border-t pt-2 mt-2 text-brand-cyan font-bold">Provento Estornado = R$ 400,00</div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-4"><i class="fa-solid fa-circle-info"></i> O valor provisionado é devolvido (estornado) na folha mensal como provento para anular o impacto antes do desconto final.</p>
+                `;
+            } else if(type === 'desconto') {
+                content.innerHTML = `
+                    <h4 class="text-brand-purple font-bold border-b pb-2 mb-4">Regra: Teto Consignável 35%</h4>
+                    <p class="text-sm text-gray-700 mb-2"><strong>Fórmula:</strong> Remuneração Disponível * 0,35</p>
+                    <div class="bg-white p-4 rounded border font-mono text-sm text-gray-800 space-y-2">
+                        <div>Soma de Proventos Base INSS: R$ 5.000,00</div>
+                        <div>Descontos Compulsórios (INSS): R$ 550,00</div>
+                        <div>Remuneração Disponível: R$ 4.450,00</div>
+                        <div class="border-t pt-2 mt-2 text-brand-cyan font-bold">Teto (35%): 4.450,00 * 0,35 = R$ 1.557,50</div>
+                    </div>
+                    <div class="mt-4 bg-green-50 text-green-800 p-3 rounded text-sm border border-green-200">
+                        Valor da parcela (R$ 1.000,00) é <strong>menor</strong> que o Teto (R$ 1.557,50). <br>Desconto Integral Aplicado: <strong>R$ 1.000,00</strong>.
+                    </div>
+                `;
+            }
+            document.getElementById('modal-memoria').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
